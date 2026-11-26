@@ -2,6 +2,8 @@
 package servlets;
 
 import dao.RegistroDAO;
+import dao.ProgramaDAO;
+import dao.CatalogoDAO;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -9,6 +11,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import model.Registro;
+import model.Programa;
 
 import java.io.IOException;
 import java.net.URLEncoder;
@@ -20,13 +23,20 @@ import java.util.List;
 public class RegistroServlet extends HttpServlet {
 
     private RegistroDAO registroDAO;
+    private ProgramaDAO programaDAO;
+    private CatalogoDAO catalogoDAO;
 
     @Override
     public void init() throws ServletException {
         registroDAO = new RegistroDAO();
+        programaDAO = new ProgramaDAO();
+        catalogoDAO = new CatalogoDAO();
     }
 
-    // Verifica que exista una sesión activa.
+    // ==========================================
+    // VERIFICAR SESIÓN
+    // ==========================================
+
     private boolean tieneSesion(HttpServletRequest request) {
 
         HttpSession session = request.getSession(false);
@@ -35,7 +45,10 @@ public class RegistroServlet extends HttpServlet {
                 && session.getAttribute("usuario") != null;
     }
 
-    // Verifica si el usuario es administrador.
+    // ==========================================
+    // VERIFICAR ADMINISTRADOR
+    // ==========================================
+
     private boolean esAdministrador(HttpServletRequest request) {
 
         HttpSession session = request.getSession(false);
@@ -49,17 +62,39 @@ public class RegistroServlet extends HttpServlet {
         return "ADMINISTRADOR".equalsIgnoreCase(rol);
     }
 
-    // Redirecciona mostrando un mensaje.
+    // ==========================================
+    // CARGAR PROGRAMAS ACTIVOS
+    // ==========================================
+
+    private void cargarCatalogos(HttpServletRequest request) throws ServletException {
+        List<Programa> programas = programaDAO.listarActivos();
+        request.setAttribute("programas", programas);
+        try {
+            request.setAttribute("asignaturas", catalogoDAO.listarActivos("asignaturas"));
+            request.setAttribute("docentes", catalogoDAO.listarActivos("docentes"));
+            request.setAttribute("areas", catalogoDAO.listarActivos("areas"));
+            request.setAttribute("horarios", catalogoDAO.listarActivos("horarios"));
+        } catch (java.sql.SQLException e) {
+            throw new ServletException("No fue posible cargar los catálogos desde MySQL.", e);
+        }
+    }
+
+    // ==========================================
+    // REDIRECCIONAR CON MENSAJE
+    // ==========================================
+
     private void redireccionar(
             HttpServletRequest request,
             HttpServletResponse response,
             String destino,
             String mensaje) throws IOException {
 
+        String separador = destino.contains("?") ? "&" : "?";
         response.sendRedirect(
                 request.getContextPath()
                 + destino
-                + "?mensaje="
+                + separador
+                + "mensaje="
                 + URLEncoder.encode(mensaje, StandardCharsets.UTF_8)
         );
     }
@@ -87,8 +122,9 @@ public class RegistroServlet extends HttpServlet {
 
         if (accion == null) {
             redireccionar(
-                    request, response,
-                    "/registro.jsp",
+                    request,
+                    response,
+                    "/RegistroServlet?vista=registro",
                     "Operación no especificada."
             );
             return;
@@ -123,8 +159,9 @@ public class RegistroServlet extends HttpServlet {
 
             default:
                 redireccionar(
-                        request, response,
-                        "/registro.jsp",
+                        request,
+                        response,
+                        "/RegistroServlet?vista=registro",
                         "Operación no reconocida."
                 );
         }
@@ -146,8 +183,11 @@ public class RegistroServlet extends HttpServlet {
         String fechaTexto = request.getParameter("fecha");
         String horario = request.getParameter("horario");
         String elementos = request.getParameter("elementos");
+        int cantidadEstudiantes;
 
         try {
+            cantidadEstudiantes = Integer.parseInt(request.getParameter("cantidadEstudiantes"));
+            if (cantidadEstudiantes < 1) throw new IllegalArgumentException("La cantidad debe ser mayor que cero.");
 
             Date fecha = Date.valueOf(fechaTexto);
 
@@ -160,6 +200,7 @@ public class RegistroServlet extends HttpServlet {
                     horario,
                     elementos
             );
+            registro.setCantidadEstudiantes(cantidadEstudiantes);
 
             boolean guardado =
                     registroDAO.insertarRegistro(registro);
@@ -167,7 +208,7 @@ public class RegistroServlet extends HttpServlet {
             redireccionar(
                     request,
                     response,
-                    "/registro.jsp",
+                    "/RegistroServlet?vista=registro",
                     guardado
                     ? "Registro guardado correctamente."
                     : "No fue posible guardar el registro."
@@ -175,9 +216,11 @@ public class RegistroServlet extends HttpServlet {
 
         } catch (IllegalArgumentException e) {
 
+            cargarCatalogos(request);
+
             request.setAttribute(
                     "error",
-                    "La fecha ingresada no es válida."
+                    "Verifica la fecha y la cantidad de estudiantes (debe ser un número mayor que cero)."
             );
 
             request.getRequestDispatcher("/registro.jsp")
@@ -207,6 +250,8 @@ public class RegistroServlet extends HttpServlet {
             String fechaTexto = request.getParameter("fecha");
             String horario = request.getParameter("horario");
             String elementos = request.getParameter("elementos");
+            int cantidadEstudiantes = Integer.parseInt(request.getParameter("cantidadEstudiantes"));
+            if (cantidadEstudiantes < 1) throw new IllegalArgumentException("Cantidad inválida");
 
             Date fecha = Date.valueOf(fechaTexto);
 
@@ -220,6 +265,7 @@ public class RegistroServlet extends HttpServlet {
             registro.setFecha(fecha);
             registro.setHorario(horario);
             registro.setElementos(elementos);
+            registro.setCantidadEstudiantes(cantidadEstudiantes);
 
             boolean actualizado =
                     registroDAO.actualizarRegistro(registro);
@@ -285,7 +331,7 @@ public class RegistroServlet extends HttpServlet {
     }
 
     // ==========================================
-    // CONSULTAR REGISTROS
+    // CONSULTAR REGISTROS Y ABRIR FORMULARIO
     // ==========================================
 
     @Override
@@ -303,12 +349,25 @@ public class RegistroServlet extends HttpServlet {
             return;
         }
 
+        String vista = request.getParameter("vista");
+
+        // Abrir formulario de registro con programas activos.
+        if ("registro".equals(vista)) {
+
+            cargarCatalogos(request);
+
+            request.getRequestDispatcher("/registro.jsp")
+                    .forward(request, response);
+
+            return;
+        }
+
+        // Consultar registros.
         List<Registro> registros =
                 registroDAO.listarRegistros();
 
         request.setAttribute("registros", registros);
 
-        // Ahora la consulta abre una página independiente.
         request.getRequestDispatcher(
                 "/consultarRegistros.jsp"
         ).forward(request, response);

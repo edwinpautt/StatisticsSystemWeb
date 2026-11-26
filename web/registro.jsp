@@ -2,6 +2,8 @@
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
 <%@page import="java.util.List"%>
 <%@page import="model.Registro"%>
+<%@page import="model.Programa"%>
+<%@page import="java.util.Map"%>
 
 <%!
     private String escaparHtml(Object valor) {
@@ -86,7 +88,7 @@
                 <span>▦</span> Panel principal
             </a>
 
-            <a href="${pageContext.request.contextPath}/registro.jsp"
+            <a href="${pageContext.request.contextPath}/RegistroServlet?vista=registro"
                class="nav-link activo">
                 <span>＋</span> Registrar uso
             </a>
@@ -96,7 +98,7 @@
                 <span>▤</span> Consultar registros
             </a>
 
-            <a href="${pageContext.request.contextPath}/reportes.jsp"
+            <a href="${pageContext.request.contextPath}/ReporteServlet"
                class="nav-link">
                 <span>▥</span> Reportes
             </a>
@@ -234,45 +236,70 @@
                         <div class="campo">
                             <label for="programa">Programa académico *</label>
 
-                            <input type="text"
-                                   id="programa"
-                                   name="programa"
-                                   placeholder="Ej. Enfermería"
-                                   maxlength="150"
-                                   required>
+                            <select id="programa" name="programa" required>
+                                <option value="">Selecciona un programa académico</option>
+                                <%
+                                    List<Programa> programas = (List<Programa>) request.getAttribute("programas");
+                                    if (programas != null) {
+                                        for (Programa programa : programas) {
+                                            if ("ACTIVO".equalsIgnoreCase(programa.getEstado())) {
+                                %>
+                                    <option value="<%= escaparHtml(programa.getNombre()) %>" data-programa-id="<%= programa.getId() %>"><%= escaparHtml(programa.getNombre()) %></option>
+                                <%
+                                            }
+                                        }
+                                    }
+                                %>
+                            </select>
                         </div>
 
                         <div class="campo">
                             <label for="asignatura">Asignatura *</label>
 
-                            <input type="text"
-                                   id="asignatura"
-                                   name="asignatura"
-                                   placeholder="Nombre de la asignatura"
-                                   maxlength="150"
-                                   required>
+                            <select id="asignatura" name="asignatura" required>
+                                <option value="">Selecciona primero un programa académico</option>
+                                <%
+                                    List<Map<String,Object>> asignaturas = (List<Map<String,Object>>) request.getAttribute("asignaturas");
+                                    if (asignaturas != null) {
+                                        for (Map<String,Object> asignatura : asignaturas) {
+                                %>
+                                    <option value="<%= escaparHtml(asignatura.get("nombre")) %>"
+                                            data-programa-id="<%= escaparHtml(asignatura.get("programa_id")) %>">
+                                        <%= escaparHtml(asignatura.get("nombre")) %>
+                                    </option>
+                                <%
+                                        }
+                                    }
+                                %>
+                            </select>
                         </div>
 
                         <div class="campo">
                             <label for="docente">Docente responsable *</label>
 
-                            <input type="text"
-                                   id="docente"
-                                   name="docente"
-                                   placeholder="Nombre completo del docente"
-                                   maxlength="150"
-                                   required>
+                            <select id="docente" name="docente" required>
+                                <option value="">Selecciona un docente</option>
+                                <%
+                                    List<Map<String,Object>> docentes = (List<Map<String,Object>>) request.getAttribute("docentes");
+                                    if (docentes != null) for (Map<String,Object> docente : docentes) {
+                                %>
+                                    <option value="<%= escaparHtml(docente.get("nombre")) %>"><%= escaparHtml(docente.get("nombre")) %></option>
+                                <% } %>
+                            </select>
                         </div>
 
                         <div class="campo">
                             <label for="area">Área o laboratorio *</label>
 
-                            <input type="text"
-                                   id="area"
-                                   name="area"
-                                   placeholder="Ej. Simulación clínica"
-                                   maxlength="150"
-                                   required>
+                            <select id="area" name="area" required>
+                                <option value="">Selecciona un área o laboratorio</option>
+                                <%
+                                    List<Map<String,Object>> areas = (List<Map<String,Object>>) request.getAttribute("areas");
+                                    if (areas != null) for (Map<String,Object> area : areas) {
+                                %>
+                                    <option value="<%= escaparHtml(area.get("nombre")) %>"><%= escaparHtml(area.get("nombre")) %></option>
+                                <% } %>
+                            </select>
                         </div>
 
                     </div>
@@ -297,14 +324,28 @@
                         </div>
 
                         <div class="campo">
+                            <label for="cantidadEstudiantes">Cantidad de estudiantes *</label>
+                            <input type="number" id="cantidadEstudiantes" name="cantidadEstudiantes" min="1" max="500" step="1" placeholder="Ej. 25" required>
+                            <small>Registra el total de estudiantes que participaron en esta actividad.</small>
+                        </div>
+
+                        <div class="campo">
                             <label for="horario">Horario *</label>
 
-                            <input type="text"
-                                   id="horario"
-                                   name="horario"
-                                   placeholder="Ej. 8:00 a.m. - 10:00 a.m."
-                                   maxlength="100"
-                                   required>
+                            <select id="horario" name="horario" required>
+                                <option value="">Selecciona un horario</option>
+                                <%
+                                    List<Map<String,Object>> horarios = (List<Map<String,Object>>) request.getAttribute("horarios");
+                                    if (horarios != null) for (Map<String,Object> horario : horarios) {
+                                        String nombreHorario = String.valueOf(horario.get("nombre"));
+                                        String horaInicio = String.valueOf(horario.get("hora_inicio"));
+                                        String horaFin = String.valueOf(horario.get("hora_fin"));
+                                %>
+                                    <option value="<%= escaparHtml(horaInicio.substring(0,5) + " - " + horaFin.substring(0,5)) %>">
+                                        <%= escaparHtml(nombreHorario) %> (<%= escaparHtml(horaInicio) %> - <%= escaparHtml(horaFin) %>)
+                                    </option>
+                                <% } %>
+                            </select>
                         </div>
 
                     </div>
@@ -391,6 +432,7 @@
                                 <th>Área</th>
                                 <th>Fecha</th>
                                 <th>Horario</th>
+                                <th>Estudiantes</th>
                                 <th>Elementos</th>
 
                                 <% if (esAdmin) { %>
@@ -432,6 +474,8 @@
                                     <td>
                                         <%= escaparHtml(registro.getHorario()) %>
                                     </td>
+
+                                    <td><%= registro.getCantidadEstudiantes() %></td>
 
                                     <td>
                                         <%= escaparHtml(registro.getElementos()) %>
@@ -508,6 +552,31 @@
         </footer>
 
     </main>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const programa = document.getElementById("programa");
+    const asignatura = document.getElementById("asignatura");
+    if (!programa || !asignatura) return;
+
+    const opciones = Array.from(asignatura.querySelectorAll("option[data-programa-id]"));
+    function actualizarAsignaturas() {
+        const idPrograma = programa.selectedOptions[0]?.dataset.programaId || "";
+        opciones.forEach(opcion => {
+            opcion.hidden = !idPrograma || opcion.dataset.programaId !== idPrograma;
+        });
+        asignatura.value = "";
+        asignatura.disabled = !idPrograma;
+        const disponibles = opciones.some(op => op.dataset.programaId === idPrograma);
+        asignatura.options[0].textContent = !idPrograma
+            ? "Selecciona primero un programa académico"
+            : (disponibles ? "Selecciona una asignatura" : "No hay asignaturas activas para este programa");
+    }
+    actualizarAsignaturas();
+    programa.addEventListener("change", actualizarAsignaturas);
+});
+</script>
 
 </body>
 </html>

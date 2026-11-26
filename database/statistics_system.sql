@@ -31,6 +31,7 @@ CREATE TABLE `areas` (
   `id` int(11) NOT NULL,
   `nombre` varchar(150) NOT NULL,
   `descripcion` varchar(255) DEFAULT NULL,
+  `capacidad_maxima` int(11) NOT NULL DEFAULT 0,
   `estado` enum('ACTIVO','INACTIVO') NOT NULL DEFAULT 'ACTIVO',
   `fecha_creacion` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -108,7 +109,8 @@ CREATE TABLE `registro_laboratorio` (
   `area` varchar(100) DEFAULT NULL,
   `fecha` date DEFAULT NULL,
   `horario` varchar(50) DEFAULT NULL,
-  `elementos` varchar(255) DEFAULT NULL
+  `elementos` varchar(255) DEFAULT NULL,
+  `cantidad_estudiantes` int(11) NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
 
 --

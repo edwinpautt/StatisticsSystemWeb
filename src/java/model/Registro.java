@@ -23,6 +23,7 @@ public class Registro {
     private Date fecha;
     private String horario;
     private String elementos;
+    private int cantidadEstudiantes;
 
     /**
      * Constructor vacío.
@@ -119,6 +120,10 @@ public class Registro {
     public void setHorario(String horario) {
         this.horario = horario;
     }
+
+    public int getCantidadEstudiantes() { return cantidadEstudiantes; }
+
+    public void setCantidadEstudiantes(int cantidadEstudiantes) { this.cantidadEstudiantes = cantidadEstudiantes; }
 
     public String getElementos() {
         return elementos;

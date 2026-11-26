@@ -81,7 +81,7 @@
                 <span>▦</span> Panel principal
             </a>
 
-            <a href="${pageContext.request.contextPath}/registro.jsp"
+            <a href="${pageContext.request.contextPath}/RegistroServlet?vista=registro"
                class="nav-link">
                 <span>＋</span> Registrar uso
             </a>
@@ -192,6 +192,7 @@
                                 <th>Área</th>
                                 <th>Fecha</th>
                                 <th>Horario</th>
+                                <th>Estudiantes</th>
                                 <th>Elementos</th>
 
                                 <% if (esAdmin) { %>
@@ -231,6 +232,8 @@
                                     <td>
                                         <%= escaparHtml(registro.getHorario()) %>
                                     </td>
+
+                                    <td><%= registro.getCantidadEstudiantes() %></td>
 
                                     <td>
                                         <%= escaparHtml(registro.getElementos()) %>

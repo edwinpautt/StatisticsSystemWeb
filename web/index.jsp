@@ -1,6 +1,7 @@
 
 
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
+<%@page import="dao.ReporteDAO,java.util.Map"%>
 
 <%
     // Recuperar información del usuario autenticado.
@@ -17,6 +18,20 @@
 
     String inicial = nombreUsuario.substring(0, 1).toUpperCase();
     boolean esAdministrador = "ADMINISTRADOR".equals(rolUsuario);
+
+    // Indicadores del panel principal consultados directamente desde MySQL.
+    ReporteDAO dashboardDAO = new ReporteDAO();
+    Map<String, Integer> indicadoresPanel =
+            dashboardDAO.obtenerIndicadores(null, null, null, null);
+    Map<String, Long> tiempoPanel =
+            dashboardDAO.obtenerMetricasTiempo(null, null, null, null);
+
+    int totalRegistros = indicadoresPanel.getOrDefault("total", 0);
+    int areasUtilizadas = indicadoresPanel.getOrDefault("areas", 0);
+    int participacionesEstudiantes = indicadoresPanel.getOrDefault("estudiantes", 0);
+    long minutosUso = tiempoPanel.getOrDefault("minutosOcupados", 0L);
+    long horasUso = minutosUso / 60;
+    long minutosRestantes = minutosUso % 60;
 %>
 
 <!DOCTYPE html>
@@ -52,7 +67,7 @@
                 <span>▦</span> Panel principal
             </a>
 
-            <a href="registro.jsp" class="nav-link">
+            <a href="RegistroServlet?vista=registro" class="nav-link">
                 <span>＋</span> Registrar uso
             </a>
 
@@ -60,7 +75,7 @@
                 <span>▤</span> Consultar registros
             </a>
 
-            <a href="reportes.jsp" class="nav-link">
+            <a href="ReporteServlet" class="nav-link">
                 <span>▥</span> Reportes
             </a>
 
@@ -113,7 +128,7 @@
 
                 <form action="${pageContext.request.contextPath}/LogoutServlet"
                       method="POST"
-                      onsubmit="return confirm('¿Deseas cerrar tu sesión?');">
+                      id="formCerrarSesion">
 
                     <button type="submit" class="btn-cerrar">
                         ⏻ Cerrar sesión
@@ -172,8 +187,8 @@
 
                     <div>
                         <span>Registros</span>
-                        <h3>--</h3>
-                        <small>Total de registros</small>
+                        <h3><%= totalRegistros %></h3>
+                        <small>Total de actividades registradas</small>
                     </div>
 
                 </article>
@@ -185,8 +200,8 @@
 
                     <div>
                         <span>Laboratorios</span>
-                        <h3>--</h3>
-                        <small>Áreas disponibles</small>
+                        <h3><%= areasUtilizadas %></h3>
+                        <small>Áreas con actividades registradas</small>
                     </div>
 
                 </article>
@@ -198,8 +213,8 @@
 
                     <div>
                         <span>Horas de uso</span>
-                        <h3>--</h3>
-                        <small>Horas registradas</small>
+                        <h3><%= horasUso %> h <%= String.format("%02d", minutosRestantes) %> min</h3>
+                        <small>Tiempo total de actividades registradas</small>
                     </div>
 
                 </article>
@@ -210,9 +225,9 @@
                     <div class="indicador-icono morado">▧</div>
 
                     <div>
-                        <span>Reportes</span>
-                        <h3>--</h3>
-                        <small>Consultas estadísticas</small>
+                        <span>Participaciones</span>
+                        <h3><%= participacionesEstudiantes %></h3>
+                        <small>Estudiantes registrados en las actividades</small>
                     </div>
 
                 </article>
@@ -250,7 +265,7 @@
                         asignaturas, docentes y horarios.
                     </p>
 
-                    <a href="registro.jsp">
+                    <a href="RegistroServlet?vista=registro">
                         Ingresar al módulo →
                     </a>
 
@@ -286,7 +301,7 @@
                         la utilización de los laboratorios.
                     </p>
 
-                    <a href="reportes.jsp">
+                    <a href="ReporteServlet">
                         Ingresar al módulo →
                     </a>
 
@@ -329,6 +344,53 @@
         </footer>
 
     </main>
+
+    <!-- Confirmación de cierre de sesión con diseño integrado -->
+    <div id="modalCerrarSesion" class="modal-confirmacion" aria-hidden="true">
+        <div class="modal-confirmacion-contenido" role="dialog" aria-modal="true"
+             aria-labelledby="tituloCerrarSesion">
+            <h2 id="tituloCerrarSesion">Cerrar sesión</h2>
+            <p>¿Deseas cerrar tu sesión?</p>
+            <div class="modal-confirmacion-acciones">
+                <button type="button" class="boton-secundario" id="cancelarCerrarSesion">Cancelar</button>
+                <button type="button" class="boton-principal" id="confirmarCerrarSesion">Cerrar sesión</button>
+            </div>
+        </div>
+    </div>
+    <style>
+        .modal-confirmacion { display:none; position:fixed; inset:0; z-index:9999;
+            background:rgba(20,39,58,.48); align-items:center; justify-content:center; padding:20px; }
+        .modal-confirmacion.visible { display:flex; }
+        .modal-confirmacion-contenido { width:min(420px,100%); background:#fff; border-radius:14px;
+            padding:26px; box-shadow:0 18px 55px rgba(0,0,0,.22); }
+        .modal-confirmacion-contenido h2 { margin:0 0 10px; color:#245778; font-size:20px; }
+        .modal-confirmacion-contenido p { color:#64748b; margin:0 0 24px; }
+        .modal-confirmacion-acciones { display:flex; justify-content:flex-end; gap:10px; }
+    </style>
+    <script>
+        (function () {
+            const form = document.getElementById('formCerrarSesion');
+            const modal = document.getElementById('modalCerrarSesion');
+            const cancelar = document.getElementById('cancelarCerrarSesion');
+            const confirmar = document.getElementById('confirmarCerrarSesion');
+            if (!form || !modal) return;
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                modal.classList.add('visible');
+                modal.setAttribute('aria-hidden', 'false');
+            });
+            cancelar.addEventListener('click', function () {
+                modal.classList.remove('visible');
+                modal.setAttribute('aria-hidden', 'true');
+            });
+            confirmar.addEventListener('click', function () {
+                form.submit();
+            });
+            modal.addEventListener('click', function (e) {
+                if (e.target === modal) cancelar.click();
+            });
+        })();
+    </script>
 
 </body>
 </html>

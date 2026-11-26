@@ -469,6 +469,7 @@ body {
 }
 
 .campo input,
+.campo select,
 .campo textarea {
     width: 100%;
     padding: 12px 14px;
@@ -482,7 +483,14 @@ body {
     transition: 0.2s;
 }
 
+.campo select {
+    min-height: 42px;
+    cursor: pointer;
+    appearance: auto;
+}
+
 .campo input:focus,
+.campo select:focus,
 .campo textarea:focus {
     border-color: #45BDBE;
     box-shadow: 0 0 0 3px rgba(69, 189, 190, 0.12);
@@ -494,6 +502,7 @@ body {
 }
 
 .campo input::placeholder,
+.campo select::placeholder,
 .campo textarea::placeholder {
     color: #A5B0BD;
 }

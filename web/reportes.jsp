@@ -2,6 +2,8 @@
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
 <%@page import="java.util.Map"%>
 <%@page import="java.util.Collections"%>
+<%@page import="java.util.List"%>
+<%@page import="model.Programa"%>
 
 <%!
     private String escaparReporte(Object valor) {
@@ -64,6 +66,23 @@
     int total = indicadores.getOrDefault("total", 0);
     int areas = indicadores.getOrDefault("areas", 0);
     int programas = indicadores.getOrDefault("programas", 0);
+    int estudiantes = indicadores.getOrDefault("estudiantes", 0);
+    int capacidadAcumulada = indicadores.getOrDefault("capacidadAcumulada", 0);
+    double porcentajeOcupacion = request.getAttribute("porcentajeOcupacion") == null ? 0.0 : (Double) request.getAttribute("porcentajeOcupacion");
+    Map<String, Long> metricasTiempo = (Map<String, Long>) request.getAttribute("metricasTiempo");
+    if (metricasTiempo == null) metricasTiempo = Collections.emptyMap();
+    Map<String, Double> horasCatedraPorArea =
+            (Map<String, Double>) request.getAttribute("horasCatedraPorArea");
+    if (horasCatedraPorArea == null) horasCatedraPorArea = Collections.emptyMap();
+    double maxHorasArea = horasCatedraPorArea.values().stream()
+            .mapToDouble(Double::doubleValue).max().orElse(0.0);
+    long minutosOcupados = metricasTiempo.getOrDefault("minutosOcupados", 0L);
+    long minutosDisponibles = metricasTiempo.getOrDefault("minutosDisponibles", 0L);
+    long horasCatedraOcupadas = minutosOcupados / 45;
+    long residuoOcupados = minutosOcupados % 45;
+    long horasCatedraDisponibles = minutosDisponibles / 45;
+    long residuoDisponibles = minutosDisponibles % 45;
+    double porcentajeTiempo = minutosDisponibles > 0 ? (minutosOcupados * 100.0 / minutosDisponibles) : 0.0;
 
     int maxArea = porArea.values().stream()
             .mapToInt(Integer::intValue).max().orElse(0);
@@ -123,7 +142,7 @@
                 <span>▦</span> Panel principal
             </a>
 
-            <a href="${pageContext.request.contextPath}/registro.jsp"
+            <a href="${pageContext.request.contextPath}/RegistroServlet?vista=registro"
                class="nav-link">
                 <span>＋</span> Registrar uso
             </a>
@@ -217,21 +236,34 @@
                     <div class="campo">
                         <label for="programa">Programa académico</label>
 
-                        <input type="text"
-                               id="programa"
-                               name="programa"
-                               value="<%= escaparReporte(filtroPrograma) %>"
-                               placeholder="Todos los programas">
+                        <select id="programa" name="programa">
+                            <option value="">Todos los programas</option>
+                            <%
+                                List<Programa> programasDisponibles = (List<Programa>) request.getAttribute("programasDisponibles");
+                                if (programasDisponibles != null) for (Programa p : programasDisponibles) {
+                            %>
+                                <option value="<%= escaparReporte(p.getNombre()) %>" <%= p.getNombre().equals(filtroPrograma) ? "selected" : "" %>>
+                                    <%= escaparReporte(p.getNombre()) %>
+                                </option>
+                            <% } %>
+                        </select>
                     </div>
 
                     <div class="campo">
                         <label for="area">Área o laboratorio</label>
 
-                        <input type="text"
-                               id="area"
-                               name="area"
-                               value="<%= escaparReporte(filtroArea) %>"
-                               placeholder="Todas las áreas">
+                        <select id="area" name="area">
+                            <option value="">Todas las áreas</option>
+                            <%
+                                List<Map<String,Object>> areasDisponibles = (List<Map<String,Object>>) request.getAttribute("areasDisponibles");
+                                if (areasDisponibles != null) for (Map<String,Object> a : areasDisponibles) {
+                                    String nombreArea = String.valueOf(a.get("nombre"));
+                            %>
+                                <option value="<%= escaparReporte(nombreArea) %>" <%= nombreArea.equals(filtroArea) ? "selected" : "" %>>
+                                    <%= escaparReporte(nombreArea) %>
+                                </option>
+                            <% } %>
+                        </select>
                     </div>
 
                     <div class="campo">
@@ -281,6 +313,17 @@
         <% } %>
 
         <% if (generado) { %>
+
+            <section class="panel-registro">
+                <div class="panel-titulo">
+                    <div><h2>Exportar resultados</h2><p>Descarga los registros que corresponden a los filtros aplicados.</p></div>
+                </div>
+                <div class="acciones-formulario">
+                    <a class="boton-principal" href="${pageContext.request.contextPath}/ReporteServlet?exportar=excel&programa=<%= java.net.URLEncoder.encode(filtroPrograma==null?"":filtroPrograma,"UTF-8") %>&area=<%= java.net.URLEncoder.encode(filtroArea==null?"":filtroArea,"UTF-8") %>&fechaInicial=<%= fechaInicial==null?"":fechaInicial %>&fechaFinal=<%= fechaFinal==null?"":fechaFinal %>">Exportar para Excel (.csv)</a>
+                    <a class="boton-secundario" href="${pageContext.request.contextPath}/ReporteServlet?exportar=pdf&programa=<%= java.net.URLEncoder.encode(filtroPrograma==null?"":filtroPrograma,"UTF-8") %>&area=<%= java.net.URLEncoder.encode(filtroArea==null?"":filtroArea,"UTF-8") %>&fechaInicial=<%= fechaInicial==null?"":fechaInicial %>&fechaFinal=<%= fechaFinal==null?"":fechaFinal %>">Descargar PDF</a>
+                </div>
+                <small>El archivo CSV es compatible con Microsoft Excel y conserva los filtros seleccionados.</small>
+            </section>
 
             <!-- INDICADORES -->
             <section class="seccion">
@@ -332,7 +375,49 @@
                         </div>
                     </article>
 
+                    <article class="indicador">
+                        <div class="indicador-icono azul">👥</div>
+                        <div>
+                            <span>Participaciones de estudiantes</span>
+                            <h3><%= estudiantes %></h3>
+                            <small>Suma por actividad; no son personas únicas</small>
+                        </div>
+                    </article>
+
+                    <article class="indicador">
+                        <div class="indicador-icono verde">%</div>
+                        <div>
+                            <span>Ocupación acumulada</span>
+                            <h3><%= String.format(java.util.Locale.ROOT, "%.1f", porcentajeOcupacion) %>%</h3>
+                            <small><%= estudiantes %> participaciones de <%= capacidadAcumulada %> cupos acumulados</small>
+                        </div>
+                    </article>
+
                 </div>
+                <div class="indicadores" style="margin-top:18px">
+                    <article class="indicador">
+                        <div class="indicador-icono azul">◷</div>
+                        <div><span>Tiempo ocupado</span>
+                            <h3><%= String.format(java.util.Locale.ROOT, "%.2f", minutosOcupados / 45.0) %> h cátedra</h3>
+                            <small><%= minutosOcupados %> minutos reloj equivalentes</small>
+                        </div>
+                    </article>
+                    <article class="indicador">
+                        <div class="indicador-icono verde">◴</div>
+                        <div><span>Tiempo disponible</span>
+                            <h3><%= String.format(java.util.Locale.ROOT, "%.2f", minutosDisponibles / 45.0) %> h cátedra</h3>
+                            <small><%= minutosDisponibles %> minutos reloj disponibles</small>
+                        </div>
+                    </article>
+                    <article class="indicador">
+                        <div class="indicador-icono naranja">%</div>
+                        <div><span>Uso del tiempo disponible</span>
+                            <h3><%= String.format(java.util.Locale.ROOT, "%.1f", porcentajeTiempo) %>%</h3>
+                            <small>Minutos ocupados frente a minutos disponibles</small>
+                        </div>
+                    </article>
+                </div>
+                <p class="nota-informativa">La disponibilidad se calcula de lunes a viernes (12 h) y sábados (5 h), sin domingos. No se descuentan festivos porque aún no hay un calendario institucional configurado.</p>
 
             </section>
 
@@ -373,6 +458,33 @@
 
                 <% } %>
 
+            </section>
+
+            <!-- GRÁFICA DE HORAS CÁTEDRA POR ÁREA -->
+            <section class="panel-registro">
+                <div class="panel-titulo">
+                    <div>
+                        <h2>Horas cátedra utilizadas por laboratorio</h2>
+                        <p>Cada hora cátedra equivale a 45 minutos. El cálculo se realiza a partir del horario registrado.</p>
+                    </div>
+                </div>
+                <% if (horasCatedraPorArea.isEmpty()) { %>
+                    <p>No hay datos de horarios para los filtros seleccionados.</p>
+                <% } else { %>
+                    <% for (Map.Entry<String, Double> dato : horasCatedraPorArea.entrySet()) {
+                        int anchoHoras = maxHorasArea <= 0 ? 0 : (int)Math.round(dato.getValue() * 100.0 / maxHorasArea);
+                    %>
+                        <div class="barra-item">
+                            <div class="barra-info">
+                                <strong><%= escaparReporte(dato.getKey()) %></strong>
+                                <span><%= String.format(java.util.Locale.ROOT, "%.2f", dato.getValue()) %> horas cátedra</span>
+                            </div>
+                            <div class="barra-fondo">
+                                <div class="barra-progreso barra-turquesa" style="width:<%= anchoHoras %>%"></div>
+                            </div>
+                        </div>
+                    <% } %>
+                <% } %>
             </section>
 
             <!-- GRÁFICA POR PROGRAMA -->

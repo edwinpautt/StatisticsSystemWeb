@@ -16,8 +16,8 @@ public class RegistroDAO {
     public boolean insertarRegistro(Registro registro) {
 
         String sql = "INSERT INTO registro_laboratorio "
-                + "(programa, asignatura, docente, area, fecha, horario, elementos) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?)";
+                + "(programa, asignatura, docente, area, fecha, horario, elementos, cantidad_estudiantes) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
 
         try (Connection conexion = ConexionBD.conectar();
              PreparedStatement ps = conexion.prepareStatement(sql)) {
@@ -29,6 +29,7 @@ public class RegistroDAO {
             ps.setDate(5, registro.getFecha());
             ps.setString(6, registro.getHorario());
             ps.setString(7, registro.getElementos());
+            ps.setInt(8, registro.getCantidadEstudiantes());
 
             return ps.executeUpdate() > 0;
 
@@ -62,6 +63,7 @@ public class RegistroDAO {
                 registro.setFecha(rs.getDate("fecha"));
                 registro.setHorario(rs.getString("horario"));
                 registro.setElementos(rs.getString("elementos"));
+                registro.setCantidadEstudiantes(rs.getInt("cantidad_estudiantes"));
 
                 registros.add(registro);
             }
@@ -98,6 +100,7 @@ public class RegistroDAO {
                     registro.setFecha(rs.getDate("fecha"));
                     registro.setHorario(rs.getString("horario"));
                     registro.setElementos(rs.getString("elementos"));
+                    registro.setCantidadEstudiantes(rs.getInt("cantidad_estudiantes"));
 
                     return registro;
                 }
@@ -121,7 +124,8 @@ public class RegistroDAO {
                 + "area = ?, "
                 + "fecha = ?, "
                 + "horario = ?, "
-                + "elementos = ? "
+                + "elementos = ?, "
+                + "cantidad_estudiantes = ? "
                 + "WHERE id = ?";
 
         try (Connection conexion = ConexionBD.conectar();
@@ -134,7 +138,8 @@ public class RegistroDAO {
             ps.setDate(5, registro.getFecha());
             ps.setString(6, registro.getHorario());
             ps.setString(7, registro.getElementos());
-            ps.setInt(8, registro.getId());
+            ps.setInt(8, registro.getCantidadEstudiantes());
+            ps.setInt(9, registro.getId());
 
             return ps.executeUpdate() > 0;
 

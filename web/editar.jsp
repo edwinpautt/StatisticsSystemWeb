@@ -76,7 +76,7 @@
                 <span>▦</span> Panel principal
             </a>
 
-            <a href="registro.jsp" class="nav-link">
+            <a href="RegistroServlet?vista=registro" class="nav-link">
                 <span>＋</span> Registrar uso
             </a>
 
@@ -84,7 +84,7 @@
                 <span>▤</span> Consultar registros
             </a>
 
-            <a href="reportes.jsp" class="nav-link">
+            <a href="ReporteServlet" class="nav-link">
                 <span>▥</span> Reportes
             </a>
 
@@ -227,6 +227,11 @@
                                        name="fecha"
                                        value="<%= escaparHtml(registro.getFecha()) %>"
                                        required>
+                            </div>
+
+                            <div class="campo">
+                                <label for="cantidadEstudiantes">Cantidad de estudiantes *</label>
+                                <input type="number" id="cantidadEstudiantes" name="cantidadEstudiantes" min="1" max="500" value="<%= registro.getCantidadEstudiantes() %>" required>
                             </div>
 
                             <div class="campo">

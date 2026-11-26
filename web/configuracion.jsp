@@ -303,9 +303,9 @@
                     utilizados en los registros de actividades.
                 </p>
 
-                <span class="boton-deshabilitado">
-                    Próximamente
-                </span>
+                <a href="ProgramasServlet" class="boton">
+                    Administrar programas →
+                </a>
 
             </article>
 
@@ -322,9 +322,7 @@
                     para las actividades de los laboratorios.
                 </p>
 
-                <span class="boton-deshabilitado">
-                    Próximamente
-                </span>
+                <a href="CatalogoServlet?modulo=asignaturas" class="boton">Administrar asignaturas →</a>
 
             </article>
 
@@ -341,9 +339,7 @@
                     de las prácticas académicas.
                 </p>
 
-                <span class="boton-deshabilitado">
-                    Próximamente
-                </span>
+                <a href="CatalogoServlet?modulo=docentes" class="boton">Administrar docentes →</a>
 
             </article>
 
@@ -360,9 +356,7 @@
                     urgencias, hospitalización y otros espacios.
                 </p>
 
-                <span class="boton-deshabilitado">
-                    Próximamente
-                </span>
+                <a href="CatalogoServlet?modulo=areas" class="boton">Administrar áreas →</a>
 
             </article>
 
@@ -379,9 +373,7 @@
                     a las actividades académicas.
                 </p>
 
-                <span class="boton-deshabilitado">
-                    Próximamente
-                </span>
+                <a href="CatalogoServlet?modulo=horarios" class="boton">Administrar horarios →</a>
 
             </article>
 
